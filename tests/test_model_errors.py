@@ -8,13 +8,13 @@ import json
 import httpx
 import pytest
 
-from freefall.brain import RunResult
-from freefall.config import Config
-from freefall.providers import get_provider
-from freefall.providers.base import Message, ProviderError
-from freefall.redact import error_text
-from freefall.server.session import failure_message
-from freefall.types import Frame
+from waji.brain import RunResult
+from waji.config import Config
+from waji.providers import get_provider
+from waji.providers.base import Message, ProviderError
+from waji.redact import error_text
+from waji.server.session import failure_message
+from waji.types import Frame
 
 import test_brain
 

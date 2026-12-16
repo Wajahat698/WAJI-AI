@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from freefall.config import Config
-from freefall.live.agent import LiveAgent
-from freefall.server.session import Session
+from waji.config import Config
+from waji.live.agent import LiveAgent
+from waji.server.session import Session
 
 
 @asynccontextmanager

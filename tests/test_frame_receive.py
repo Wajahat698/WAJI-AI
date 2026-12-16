@@ -7,10 +7,10 @@ from unittest.mock import patch
 import pytest
 from PIL import Image
 
-from freefall.capture import encode_jpeg
-from freefall.config import Config
-from freefall.privacy import FrameGuard
-from freefall.server.session import HEADER, Session
+from waji.capture import encode_jpeg
+from waji.config import Config
+from waji.privacy import FrameGuard
+from waji.server.session import HEADER, Session
 
 
 @pytest.fixture

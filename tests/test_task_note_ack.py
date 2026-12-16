@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from freefall.config import Config
-from freefall.server.session import Session
-from freefall.types import Frame
+from waji.config import Config
+from waji.server.session import Session
+from waji.types import Frame
 
 
 @asynccontextmanager

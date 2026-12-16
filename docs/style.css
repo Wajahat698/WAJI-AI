@@ -1,15 +1,15 @@
-/* Freefall site. No web fonts, no scripts: system fonts, light and dark. */
+/* Waji site. No web fonts, no scripts: system fonts, light and dark. */
 :root {
   --bg: #fbfaf8;
   --surface: #ffffff;
   --ink: #16171b;
   --muted: #5d6069;
   --line: #e7e4df;
-  --accent: #ec5a2c;
+  --accent: #2f6fff;
   --accent-ink: #ffffff;
   --code-bg: #16171b;
   --code-ink: #f2f1ee;
-  --mark: #fff1ea;
+  --mark: #eaf3ff;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,17 +19,17 @@
     --ink: #eeedea;
     --muted: #a3a5ad;
     --line: #2a2c32;
-    --accent: #ff7a45;
+    --accent: #5cb8ff;
     --accent-ink: #16171b;
     --code-bg: #0b0c0e;
     --code-ink: #eeedea;
-    --mark: #2a1a13;
+    --mark: #0f1d3a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111215; --surface: #17181c; --ink: #eeedea; --muted: #a3a5ad; --line: #2a2c32;
-  --accent: #ff7a45; --accent-ink: #16171b; --code-bg: #0b0c0e; --code-ink: #eeedea; --mark: #2a1a13;
+  --accent: #5cb8ff; --accent-ink: #16171b; --code-bg: #0b0c0e; --code-ink: #eeedea; --mark: #0f1d3a;
   color-scheme: dark;
 }
 

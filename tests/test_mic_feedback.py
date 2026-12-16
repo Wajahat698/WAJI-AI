@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from freefall import audio, cli
-from freefall.config import Config
-from freefall.decide import Answer
+from waji import audio, cli
+from waji.config import Config
+from waji.decide import Answer
 
 SPEECH = "private speech"
 

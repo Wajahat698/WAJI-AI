@@ -477,40 +477,40 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
-name = "freefall-client-core"
+name = "waji-client-core"
 version = "0.2.0"
 dependencies = [
- "freefall-protocol",
+ "waji-protocol",
  "serde",
  "serde_json",
  "tungstenite",
 ]
 
 [[package]]
-name = "freefall-gate"
+name = "waji-gate"
 version = "0.2.0"
 dependencies = [
  "fancy-regex",
- "freefall-lines",
- "freefall-pycompat",
+ "waji-lines",
+ "waji-pycompat",
  "regex",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "freefall-lines"
+name = "waji-lines"
 version = "0.2.0"
 dependencies = [
- "freefall-pycompat",
+ "waji-pycompat",
  "serde_json",
 ]
 
 [[package]]
-name = "freefall-linux"
+name = "waji-linux"
 version = "0.2.0"
 dependencies = [
- "freefall-client-core",
+ "waji-client-core",
  "jpeg-encoder",
  "pipewire",
  "serde",
@@ -520,7 +520,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "freefall-protocol"
+name = "waji-protocol"
 version = "0.2.0"
 dependencies = [
  "serde",
@@ -528,17 +528,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "freefall-pycompat"
+name = "waji-pycompat"
 version = "0.2.0"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
-name = "freefall-windows"
+name = "waji-windows"
 version = "0.2.0"
 dependencies = [
- "freefall-client-core",
+ "waji-client-core",
  "windows",
 ]
 

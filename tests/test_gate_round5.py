@@ -17,10 +17,10 @@ import asyncio
 
 import pytest
 
-from freefall.brain.loop import ActionTiming
-from freefall.commands import parse_line
-from freefall.decide.local import risky
-from freefall.elements import parse_table
+from waji.brain.loop import ActionTiming
+from waji.commands import parse_line
+from waji.decide.local import risky
+from waji.elements import parse_table
 
 from test_brain import make
 from test_elements import payload

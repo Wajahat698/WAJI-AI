@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from freefall import cli, providers
-from freefall.act import backend
-from freefall.act.quartz import DryRunBackend
-from freefall.capture import backends, displays
-from freefall.config import Config
-from freefall.providers.fake import FakeProvider
-from freefall.telemetry import read_run
-from freefall.types import DisplayGeometry
+from waji import cli, providers
+from waji.act import backend
+from waji.act.quartz import DryRunBackend
+from waji.capture import backends, displays
+from waji.config import Config
+from waji.providers.fake import FakeProvider
+from waji.telemetry import read_run
+from waji.types import DisplayGeometry
 
 
 @pytest.mark.parametrize("when", ["startup", "between turns", "during turn"])
