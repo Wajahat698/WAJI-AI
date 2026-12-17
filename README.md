@@ -31,6 +31,8 @@ Waji is a voice and screen agent for macOS that works with any model: OpenAI, An
 - **Any model, your bill.** OpenAI, Claude, Gemini, OpenRouter, or a free local model. No $100/month plan.
 - **Acts while you talk.** Commands run line by line as the model writes them.
 - **The Drop.** A liquid status pill falls from the top of your screen and shows each step as it happens.
+- **Liquid aura.** Light flows around the edges of your screen while Waji listens or works, and swells with your voice. Blue while it works, amber when it needs you, green when it is done.
+- **Speaks Urdu.** Say "neeche scroll karo", "naya tab kholo" or "Safari kholo" in Roman Urdu or Urdu script, and Waji does it instantly.
 - **Safe by design.** It asks before sending, deleting, paying or typing a password. Esc twice stops everything.
 - **Works out of your way.** Background mode acts inside one app while your pointer stays put.
 - **Open source, MIT.** Read every line that touches your screen and keyboard.
@@ -501,7 +503,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 - **Teach once:** do a task once while Waji watches, then repeat it by name.
 - **Scheduled tasks:** "every morning at 9, check my inbox and draft replies".
 - **Phone remote:** send Waji a task from your phone and get a screenshot back.
-- **Urdu and Roman Urdu voice.**
+- **More languages** for instant voice commands, after Urdu.
 - Signed and notarized app downloads, so you do not need to build the app yourself.
 - MCP server: more tools and remote brains.
 - More providers and decision backends.

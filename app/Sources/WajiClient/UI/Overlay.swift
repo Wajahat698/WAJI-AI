@@ -56,6 +56,8 @@ struct OverlayRootView: View {
         let onThisScreen = CGRect(origin: .zero, size: size).insetBy(dx: -60, dy: -60).contains(tip)
         ZStack(alignment: .topLeading) {
             Color.clear
+            // Liquid light around the screen edges while Waji listens or works.
+            EdgeAura(model: model, size: size)
             // The water-drop status island, on the main screen only.
             if origin == .zero { DropIsland(model: model, screenWidth: size.width) }
             if !model.ink.isEmpty { InkLayer(inks: model.ink, origin: origin, time: pose.time) }
