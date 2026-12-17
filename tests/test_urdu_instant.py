@@ -61,8 +61,13 @@ def test_tasks_go_to_the_model(task):
 
 @pytest.mark.parametrize(
     ("urdu", "english"),
-    [("neeche scroll karo", "scroll down"), ("naya tab kholo", "new tab"), ("Safari kholo", "open Safari"),
-     ("wapas jao", "back"), ("یہاں کلک کرو", "click")],
+    [
+        ("neeche scroll karo", "scroll down"),
+        ("naya tab kholo", "new tab"),
+        ("Safari kholo", "open Safari"),
+        ("wapas jao", "back"),
+        ("یہاں کلک کرو", "click"),
+    ],
 )
 def test_same_intent_as_english(urdu, english):
     kw = {"platform": "macos", "app": "Safari"}

@@ -70,9 +70,7 @@ def mac_release(tmp_path):
     app = src / "Waji.app" / "Contents"
     (app / "MacOS").mkdir(parents=True)
     (app / "Info.plist").write_bytes(
-        plistlib.dumps(
-            {"CFBundleIdentifier": "test.waji.fake", "CFBundleExecutable": "Waji", "CFBundleVersion": "9.9"}
-        )
+        plistlib.dumps({"CFBundleIdentifier": "test.waji.fake", "CFBundleExecutable": "Waji", "CFBundleVersion": "9.9"})
     )
     exe = app / "MacOS" / "Waji"
     exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
