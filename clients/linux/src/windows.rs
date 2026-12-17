@@ -287,11 +287,11 @@ mod tests {
 
     #[test]
     fn no_frame_is_sent_after_a_resize_right_after_tracking() {
+        use std::time::Duration;
         use waji_client_core::fakes::{self, FakeCapture};
         use waji_client_core::privacy::CaptureScope;
         use waji_client_core::transport::{Transport, mem_pair};
         use waji_client_core::{Client, ClientConfig};
-        use std::time::Duration;
 
         let target = TargetBinding {
             pid: 10,

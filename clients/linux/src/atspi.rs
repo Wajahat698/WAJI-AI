@@ -333,8 +333,8 @@ pub fn find<'a>(
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use waji_client_core::privacy::element_table;
     use std::collections::HashMap;
+    use waji_client_core::privacy::element_table;
 
     #[test]
     fn a_terminal_is_not_a_text_field() {

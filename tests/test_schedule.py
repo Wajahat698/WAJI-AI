@@ -272,6 +272,7 @@ def test_install_on_macos_writes_and_loads_the_plist(cli, monkeypatch, tmp_path)
     assert code == 0 and not plist.exists() and ("unload", "-w", str(plist)) in calls
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
 def test_env_file_is_loaded_only_when_private(tmp_path):
     from waji.schedule import load_env_file
 
