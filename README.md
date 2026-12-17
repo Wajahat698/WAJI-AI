@@ -211,6 +211,19 @@ waji schedule install     # launchd job that runs due tasks every minute (prints
 
 The background job does not see keys exported in your shell. Put them in `~/.waji/schedule.env` as `OPENAI_API_KEY=...` lines and run `chmod 600 ~/.waji/schedule.env` (the file is ignored if others can read it). Output goes to `~/.waji/schedule.log`.
 
+### Phone remote
+
+Send Waji a task from your phone over Telegram and get the result and a screenshot back. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token. The token is read from the environment only, and only the chats you allow can use the bot:
+
+```bash
+export WAJI_TELEGRAM_TOKEN=<token from BotFather>
+waji remote telegram --find-id         # send /start to your bot: it replies with your chat id, runs nothing
+export WAJI_TELEGRAM_CHATS=<your chat id>   # comma-separated; or pass --allow <id>
+waji remote telegram                   # dry runs; add --live to really control the computer
+```
+
+Message the bot a task in plain words. `/status` shows what is running, `/stop` stops it, `/shot` sends a screenshot, `/help` lists the commands. One task runs at a time; when it ends the bot sends its last 20 output lines and a screenshot, which go through Telegram's servers. Messages sent while the remote was not running are dropped.
+
 ## Live mode (preview)
 
 Live mode keeps one realtime multimodal model connected: it hears you continuously, sees the screen as it changes (about one frame per second while you talk, fewer when idle) and acts through tool calls while you are still speaking. It is separate from the `--live` flag, which only turns off dry-run.
@@ -515,7 +528,6 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 - **iPhone control** through macOS iPhone Mirroring: "send this on WhatsApp from my phone".
 - **Teach once:** do a task once while Waji watches, then repeat it by name.
-- **Phone remote:** send Waji a task from your phone and get a screenshot back.
 - **More languages** for instant voice commands, after Hindi and Urdu: Chinese next.
 - Signed and notarized app downloads, so you do not need to build the app yourself.
 - MCP server: more tools and remote brains.

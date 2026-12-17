@@ -1400,6 +1400,9 @@ def build_parser() -> argparse.ArgumentParser:
     ssub.add_parser("install", help="check the schedules every minute in the background (launchd; cron elsewhere)")
     ssub.add_parser("uninstall", help="stop the background job")
     sched.set_defaults(func=cmd_schedule)
+    from .remote.telegram import add_parser as add_remote_parser
+
+    add_remote_parser(sub)  # waji remote telegram (src/waji/remote/telegram.py)
     return p
 
 
