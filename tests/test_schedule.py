@@ -236,7 +236,7 @@ def test_cli_tick_uses_the_runner(cli, monkeypatch, tmp_path):
     store = ScheduleStore.in_data_dir(tmp_path / "data")
     store.add("every 30 minutes", "check the build", now=datetime.now() - timedelta(hours=1))
     calls = []
-    monkeypatch.setattr(sch, "_run_task", lambda cmd: calls.append(cmd) or 0)
+    monkeypatch.setattr(sch, "_run_task", lambda cmd, env=None: calls.append(cmd) or 0)
     code, out, _ = cli("tick")
     assert code == 0 and "check the build" in out
     assert calls and calls[0][calls[0].index("--text") + 1] == "check the build"
@@ -270,3 +270,22 @@ def test_install_on_macos_writes_and_loads_the_plist(cli, monkeypatch, tmp_path)
     assert ("load", "-w", str(plist)) in calls
     code, out, _ = cli("uninstall")
     assert code == 0 and not plist.exists() and ("unload", "-w", str(plist)) in calls
+
+
+def test_env_file_is_loaded_only_when_private(tmp_path):
+    from waji.schedule import load_env_file
+
+    f = tmp_path / "schedule.env"
+    f.write_text('# keys\nOPENAI_API_KEY=sk-test\nexport GEMINI_API_KEY="g-test"\nnot a line\n')
+    f.chmod(0o600)
+    assert load_env_file(tmp_path, out=lambda _: None) == {"OPENAI_API_KEY": "sk-test", "GEMINI_API_KEY": "g-test"}
+    f.chmod(0o644)
+    said = []
+    assert load_env_file(tmp_path, out=said.append) == {}
+    assert "chmod 600" in said[0]
+
+
+def test_no_env_file_means_no_extra_keys(tmp_path):
+    from waji.schedule import load_env_file
+
+    assert load_env_file(tmp_path) == {}

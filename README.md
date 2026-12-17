@@ -209,7 +209,7 @@ waji schedule remove <id>
 waji schedule install     # launchd job that runs due tasks every minute (prints a crontab line off macOS)
 ```
 
-The background job does not see keys exported in your shell, so keep provider keys in the config file or the app's Settings. Its output goes to `~/.waji/schedule.log`.
+The background job does not see keys exported in your shell. Put them in `~/.waji/schedule.env` as `OPENAI_API_KEY=...` lines and run `chmod 600 ~/.waji/schedule.env` (the file is ignored if others can read it). Output goes to `~/.waji/schedule.log`.
 
 ## Live mode (preview)
 

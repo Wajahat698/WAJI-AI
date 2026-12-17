@@ -310,9 +310,37 @@ def task_command(entry: dict, config: str | None = None) -> list[str]:
     return cmd
 
 
-def _run_task(cmd: list[str]) -> int:
+ENV_FILE = "schedule.env"
+_ENV_LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
+
+
+def load_env_file(data_dir: Path, out: Callable[[str], None] = print) -> dict[str, str]:
+    """KEY=VALUE lines from <data_dir>/schedule.env, for the background job,
+    which does not see the keys exported in your shell. The file must be
+    readable by you alone (chmod 600); otherwise it is ignored."""
+    path = Path(data_dir) / ENV_FILE
+    if not path.is_file():
+        return {}
+    if os.name == "posix" and path.stat().st_mode & 0o077:
+        out(f"ignoring {path}: other users can read it (run: chmod 600 {path})")
+        return {}
+    env: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = _ENV_LINE.match(line)
+        if m:
+            value = m[2]
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            env[m[1]] = value
+    return env
+
+
+def _run_task(cmd: list[str], env: dict[str, str] | None = None) -> int:
     try:
-        return subprocess.run(cmd, stdin=subprocess.DEVNULL, timeout=TASK_TIMEOUT_S).returncode
+        full = {**os.environ, **env} if env else None
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL, timeout=TASK_TIMEOUT_S, env=full).returncode
     except subprocess.TimeoutExpired:
         return 124
 
@@ -362,7 +390,12 @@ def tick(
     """Run every due task once. last_run is written before a task starts, so
     a crash or a slow task can never make one slot fire twice."""
     now = now or _now()
-    runner = runner or _run_task
+    if runner is None:
+        extra = load_env_file(store.path.parent, out)
+
+        def runner(cmd: list[str]) -> int:
+            return _run_task(cmd, extra)
+
     results = []
     with _tick_lock(store.path.parent) as free:
         if not free:
