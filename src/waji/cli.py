@@ -1384,6 +1384,22 @@ def build_parser() -> argparse.ArgumentParser:
     nr.add_argument("app")
     nsub.add_parser("clear", help="forget all notes for all apps")
     notes.set_defaults(func=cmd_notes)
+
+    sched = sub.add_parser("schedule", help='run a task on a timetable: waji schedule add "every weekday at 9" "..."')
+    sched.add_argument("--config", help="TOML config path")
+    ssub = sched.add_subparsers(dest="schedule_cmd")
+    sa = ssub.add_parser("add", help='add a schedule: waji schedule add "every day at 9" "check my inbox"')
+    sa.add_argument("when", help='"every day at 9:30", "every weekday at 9am", "every mon,wed,fri at 7", "every hour"')
+    sa.add_argument("task")
+    sa.add_argument("--live", action="store_true", help="really control the computer (default: dry run)")
+    sl = ssub.add_parser("list", help="show the schedules (the default)")
+    sl.add_argument("--json", action="store_true", help="one JSON object")
+    sr = ssub.add_parser("remove", help="forget a schedule by its id")
+    sr.add_argument("id")
+    ssub.add_parser("tick", help="run every due task once (the background job calls this each minute)")
+    ssub.add_parser("install", help="check the schedules every minute in the background (launchd; cron elsewhere)")
+    ssub.add_parser("uninstall", help="stop the background job")
+    sched.set_defaults(func=cmd_schedule)
     return p
 
 
@@ -1455,6 +1471,63 @@ def cmd_notes(args) -> int:
                     print("note: app_notes is off in the config, so these are not sent to the model")
     except AppNotesError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_schedule(args) -> int:
+    from . import schedule as sch
+
+    cfg = _config_from_args(args)
+    store = sch.ScheduleStore.in_data_dir(cfg.data_dir)
+    config = str(Path(args.config).expanduser().resolve()) if getattr(args, "config", None) else None
+    try:
+        match args.schedule_cmd or "list":
+            case "add":
+                entry = store.add(args.when, args.task, live=args.live)
+                rule = sch.parse_when(entry["when"])
+                mode = "LIVE" if entry["live"] else "dry run"
+                print(f"added {entry['id']}: {rule.describe()} ({mode}): {entry['task']}")
+                if entry["live"]:
+                    print(
+                        "warning: this task runs in LIVE mode. At its time Waji will control this computer's "
+                        "mouse and keyboard unattended, with no one there to confirm. Press Esc twice to stop it; "
+                        f"remove it with: waji schedule remove {entry['id']}",
+                        file=sys.stderr,
+                    )
+                else:
+                    print("it runs as a dry run (prints what it would do); add it again with --live to act")
+                print("the background job runs due tasks: waji schedule install")
+            case "remove":
+                entry = store.remove(args.id)
+                if entry is None:
+                    print(f"no schedule with id {args.id.strip()}")
+                    return 1
+                print(f"removed {entry['id']}: {entry['when']}: {entry['task']}")
+            case "tick":
+                sch.tick(store, config=config, out=lambda line: print(line, flush=True))
+            case "install":
+                return sch.install(cfg.data_dir, config)
+            case "uninstall":
+                return sch.uninstall()
+            case _:
+                entries = store.all()
+                if getattr(args, "json", False):
+                    print(json.dumps({"ok": True, "schedules": entries}, ensure_ascii=True))
+                    return 0
+                if not entries:
+                    print('no schedules yet: waji schedule add "every day at 9" "<task>"')
+                for s in entries:
+                    mode = "LIVE" if s.get("live") else "dry run"
+                    last = s.get("last_run") or "never"
+                    print(f"{s['id']}  {s['when']}  ({mode}, last run: {last})")
+                    print(f"    {s['task']}")
+                print(f"(up to {sch.MAX_SCHEDULES} schedules; stored in {store.path})")
+    except sch.ScheduleError as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"ok": False, "error": str(exc), "schedules": []}, ensure_ascii=True))
+        else:
+            print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0
 

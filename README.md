@@ -197,6 +197,20 @@ waji notes                                                         # list them
 waji notes remove Mail                                             # or: waji notes clear
 ```
 
+### Scheduled tasks
+
+Run a task on a timetable. Tasks run as dry runs unless added with `--live`, which controls the computer unattended. A slot the Mac slept through runs on wake if it is under 2 hours late, otherwise it is skipped. Up to 50 schedules, stored in `~/.waji/schedules.json`:
+
+```bash
+waji schedule add "every weekday at 9am" "check my inbox and draft replies"
+waji schedule add "every 30 minutes" "check the build status"   # also: "daily at 18:45", "every mon,wed,fri at 7"
+waji schedule list                                               # ids, times, last run
+waji schedule remove <id>
+waji schedule install     # launchd job that runs due tasks every minute (prints a crontab line off macOS)
+```
+
+The background job does not see keys exported in your shell, so keep provider keys in the config file or the app's Settings. Its output goes to `~/.waji/schedule.log`.
+
 ## Live mode (preview)
 
 Live mode keeps one realtime multimodal model connected: it hears you continuously, sees the screen as it changes (about one frame per second while you talk, fewer when idle) and acts through tool calls while you are still speaking. It is separate from the `--live` flag, which only turns off dry-run.
@@ -501,7 +515,6 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 - **iPhone control** through macOS iPhone Mirroring: "send this on WhatsApp from my phone".
 - **Teach once:** do a task once while Waji watches, then repeat it by name.
-- **Scheduled tasks:** "every morning at 9, check my inbox and draft replies".
 - **Phone remote:** send Waji a task from your phone and get a screenshot back.
 - **More languages** for instant voice commands, after Hindi and Urdu: Chinese next.
 - Signed and notarized app downloads, so you do not need to build the app yourself.
