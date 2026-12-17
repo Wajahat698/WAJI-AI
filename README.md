@@ -224,6 +224,16 @@ waji remote telegram                   # dry runs; add --live to really control 
 
 Message the bot a task in plain words. `/status` shows what is running, `/stop` stops it, `/shot` sends a screenshot, `/help` lists the commands. One task runs at a time; when it ends the bot sends its last 20 output lines and a screenshot, which go through Telegram's servers. Messages sent while the remote was not running are dropped.
 
+### Memory
+
+Waji remembers facts about you and uses them in every task, in every app. Say "remember that …" to Waji (or "yaad rakho …"); it replies "Saved to memory" without touching the screen. "Forget that …" removes the one fact that matches. Up to 100 facts of 300 characters, stored in `~/.waji/memory.json`; turn it off with `memory = false` in `waji.toml` or `WAJI_MEMORY=0`:
+
+```bash
+waji memory add "My manager is Sam Lee"      # also: "Sign emails with Best, Sam"
+waji memory list                             # ids and facts (--json for scripts)
+waji memory remove <id>                      # or: waji memory clear
+```
+
 ## Live mode (preview)
 
 Live mode keeps one realtime multimodal model connected: it hears you continuously, sees the screen as it changes (about one frame per second while you talk, fewer when idle) and acts through tool calls while you are still speaking. It is separate from the `--live` flag, which only turns off dry-run.

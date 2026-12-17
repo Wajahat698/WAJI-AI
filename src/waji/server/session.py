@@ -17,6 +17,7 @@ from PIL import Image
 
 from .. import draw, instant
 from ..app_notes import AppNotes
+from .. import memory as user_memory
 from ..audio.local_speech import LocalSpeechError, is_local
 from ..audio.early import EarlyTranscriber, early_enabled
 from ..audio.stt import AudioTooLong, MissingSTTKey, make_stt, voice_stays_local
@@ -296,6 +297,7 @@ class Session:
         # until a client names one: the brain's own OS (platforms.py).
         self.platform = None
         self.app_notes = getattr(cfg, "app_notes", True)  # per-app notes in the prompt
+        self.memory_facts = getattr(cfg, "memory", True)  # memory.json facts in the prompt
         self.last_error = None
         self.capabilities = set()
         # (t, verb, line) per acknowledged mutating command, newest ACTION_TIMES_KEPT
@@ -865,6 +867,7 @@ class Session:
             pointer=None if guide else self.pointer(),  # the pointer lane clicks: never in Guide
             elements=self.elements if self.target_app and not self.local else None,
             app_notes=AppNotes.in_data_dir(cfg.data_dir) if self.app_notes and getattr(cfg, "data_dir", "") else None,
+            memory=self.memory_store(),
             telemetry=self.telemetry,
             frames_held=lambda: self.frames_held,
             config=BrainConfig(
@@ -958,6 +961,13 @@ class Session:
         if not text.strip():
             raise ValueError("empty task")
         self.validate_mode(mode or self.mode)
+        # "remember that ..." / "forget that ...": kept or dropped at once,
+        # never planned. Only the user's own words may write their memory,
+        # never an MCP client, a replay or a model-made task.
+        if user and key is None and provider is None:
+            reply = user_memory.handle(text, self.memory_store(), enabled=self.memory_facts)
+            if reply is not None:
+                return await self.memory_reply(text, reply)
         routine = None
         if user and key is None and provider is None:
             routine = routines.match(self.routines, text)
@@ -1000,6 +1010,23 @@ class Session:
         if not routine and user and self.private_capture and "routines" in self.capabilities and not b.cfg.guide:
             b.recording = Recording(t.title, self.target_app)
         self.job = asyncio.create_task(self.plan(b, t, routine))
+        return self.describe(t)
+
+    def memory_store(self):
+        """The user's memory facts (memory.py), or None when memory is off."""
+        if not self.memory_facts or not getattr(self.cfg, "data_dir", ""):
+            return None
+        return user_memory.Memory.in_data_dir(self.cfg.data_dir)
+
+    async def memory_reply(self, text, reply):
+        """A remember or forget request: a finished task of its own whose
+        note, and a say line, carry the reply. No model, no screen."""
+        t = self.tasks.add(text, activate=True)
+        self.user_tasks.add(t.id)
+        self.tasks.note(reply, t.id)
+        t = self.tasks.done(t.id)
+        await self.emit("say", text=reply)
+        await self.publish_tasks(t.id)
         return self.describe(t)
 
     def note_frames_held(self, reason):

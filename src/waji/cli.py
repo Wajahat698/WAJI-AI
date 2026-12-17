@@ -821,6 +821,7 @@ async def _run_async(args, cfg: Config) -> int:
         # Keyboard lines after a terminal confirmation go back to the target
         # app first (issue #236). Live only: dry-run never asks.
         front_app=make_front_app() if live else None,
+        memory=_memory_store(cfg),
         config=BrainConfig(
             max_turns=cfg.turns_for("drive" if live else "dry-run"),
             max_seconds=cfg.max_seconds,
@@ -891,6 +892,14 @@ async def _run_async(args, cfg: Config) -> int:
         if not task_text:
             out("nothing to do: pass --text or --voice/--voice-file")
             return 2
+        from .memory import handle as memory_handle
+
+        # "remember that ..." / "forget that ...": done here, no model, no screen.
+        if (reply := memory_handle(task_text, _memory_store(cfg), enabled=cfg.memory)) is not None:
+            out(reply)
+            tasks.close()
+            tele.close()
+            return 0
         # The database outlives this process. A new request owns its notes,
         # even if a previous command left an unfinished task active.
         request = tasks.add(task_text, activate=True)
@@ -1403,6 +1412,18 @@ def build_parser() -> argparse.ArgumentParser:
     from .remote.telegram import add_parser as add_remote_parser
 
     add_remote_parser(sub)  # waji remote telegram (src/waji/remote/telegram.py)
+
+    mem = sub.add_parser("memory", help='facts Waji knows about you, used in every task: waji memory add "..."')
+    mem.add_argument("--config", help="TOML config path")
+    msub = mem.add_subparsers(dest="memory_cmd")
+    ml = msub.add_parser("list", help="show the facts with their ids (the default)")
+    ml.add_argument("--json", action="store_true", help="one JSON object")
+    ma = msub.add_parser("add", help='remember a fact: waji memory add "My manager is Sam Lee"')
+    ma.add_argument("fact")
+    mr = msub.add_parser("remove", help="forget a fact by its id")
+    mr.add_argument("id")
+    msub.add_parser("clear", help="forget every fact")
+    mem.set_defaults(func=cmd_memory)
     return p
 
 
@@ -1474,6 +1495,54 @@ def cmd_notes(args) -> int:
                     print("note: app_notes is off in the config, so these are not sent to the model")
     except AppNotesError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _memory_store(cfg: Config):
+    """The user's memory facts (memory.py), or None when memory is off."""
+    from .memory import Memory
+
+    return Memory.in_data_dir(cfg.data_dir) if cfg.memory else None
+
+
+def cmd_memory(args) -> int:
+    from .memory import MAX_CHARS, MAX_FACTS, Memory, MemoryStoreError
+
+    cfg = _config_from_args(args)
+    store = Memory.in_data_dir(cfg.data_dir)
+    as_json = getattr(args, "json", False)
+    try:
+        match args.memory_cmd or "list":
+            case "add":
+                fact, new = store.add(args.fact)
+                print(f"{'saved' if new else 'already in memory'} #{fact['id']}: {fact['text']}")
+            case "remove":
+                fact = store.remove(args.id)
+                if fact is None:
+                    print(f"no fact with id {args.id.strip()}")
+                    return 1
+                print(f"removed #{fact['id']}: {fact['text']}")
+            case "clear":
+                store.clear()
+                print("forgot every fact")
+            case _:
+                facts = store.all()
+                if as_json:
+                    print(json.dumps({"ok": True, "enabled": bool(cfg.memory), "facts": facts}, ensure_ascii=True))
+                    return 0
+                if not facts:
+                    print('nothing in memory yet: waji memory add "<fact>", or say "remember that ..." to Waji')
+                for f in facts:
+                    print(f"#{f['id']}  {f['text']}")
+                print(f"(up to {MAX_FACTS} facts, {MAX_CHARS} characters each; stored in {store.path})")
+                if not cfg.memory:
+                    print("note: memory is off in the config, so these are not sent to the model")
+    except MemoryStoreError as exc:
+        if as_json:
+            print(json.dumps({"ok": False, "error": str(exc), "facts": []}, ensure_ascii=True))
+        else:
+            print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0
 
