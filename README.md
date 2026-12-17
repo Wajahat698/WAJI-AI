@@ -232,6 +232,17 @@ Waji remembers facts about you and uses them in every task, in every app. Say "r
 waji memory add "My manager is Sam Lee"      # also: "Sign emails with Best, Sam"
 waji memory list                             # ids and facts (--json for scripts)
 waji memory remove <id>                      # or: waji memory clear
+### Routines
+
+A routine is a named list of tasks (up to 20 steps) run one after another, each as its own `waji run --text` task. It stops at the first failing step unless you add `--keep-going`. Steps run as dry runs unless you pass `--live`. `{placeholders}` are filled with `--set`. Routines are stored in `~/.waji/routines.json`:
+
+```bash
+waji routine add morning "open my calendar for today" "check my inbox and star anything urgent" "open the team chat"
+waji routine add invoice "open the invoice template" "bill {client} {amount} dollars" --description "monthly invoice"
+waji routine run morning --live
+waji routine run invoice --set client=Acme --set amount=500
+waji routine list            # also: show <name>, remove <name>
+waji schedule add "every weekday at 9" "run routine morning"   # a typed "run routine morning" or "routine morning chalao" works too
 ```
 
 ## Live mode (preview)

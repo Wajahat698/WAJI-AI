@@ -1089,6 +1089,13 @@ def cmd_run(args) -> int:
             if answer.strip() != "live":
                 print("aborted")
                 return 2
+    if args.text and not (args.voice or args.voice_file):
+        from .routines import run_from_task
+
+        config = str(Path(args.config).expanduser().resolve()) if getattr(args, "config", None) else None
+        code = run_from_task(args.text, cfg.data_dir, live=args.live, config=config)
+        if code is not None:  # "run routine <name>": src/waji/routines.py
+            return code
     from .safety.acting import AgentActing
 
     try:
@@ -1424,6 +1431,27 @@ def build_parser() -> argparse.ArgumentParser:
     mr.add_argument("id")
     msub.add_parser("clear", help="forget every fact")
     mem.set_defaults(func=cmd_memory)
+
+    rt = sub.add_parser("routine", help='named multi-step tasks: waji routine add morning "step 1" "step 2"')
+    rt.add_argument("--config", help="TOML config path")
+    rsub = rt.add_subparsers(dest="routine_cmd")
+    ra = rsub.add_parser("add", help='save a routine: waji routine add morning "open my calendar" "check my inbox"')
+    ra.add_argument("name")
+    ra.add_argument("steps", nargs="+", metavar="step", help="one task per step; {name} is a placeholder")
+    ra.add_argument("--description", default="")
+    ra.add_argument("--default", action="append", metavar="NAME=VALUE", help="a placeholder's default value")
+    ra.add_argument("--replace", action="store_true", help="overwrite a routine with the same name")
+    rl = rsub.add_parser("list", help="show the routines (the default)")
+    rl.add_argument("--json", action="store_true", help="one JSON object")
+    rsub.add_parser("show", help="show one routine's steps").add_argument("name")
+    rsub.add_parser("remove", help="forget a routine").add_argument("name")
+    rr = rsub.add_parser("run", help="run a routine's steps in order (dry run unless --live)")
+    rr.add_argument("name")
+    rr.add_argument("--set", action="append", metavar="NAME=VALUE", help="fill a {NAME} placeholder")
+    rr.add_argument("--live", action="store_true", help="really control the computer (default: dry run)")
+    rr.add_argument("--yes-live", action="store_true", help="skip the interactive live-mode confirmation")
+    rr.add_argument("--keep-going", action="store_true", help="run the next steps after a step fails")
+    rt.set_defaults(func=cmd_routine)
     return p
 
 
@@ -1598,6 +1626,84 @@ def cmd_schedule(args) -> int:
     except sch.ScheduleError as exc:
         if getattr(args, "json", False):
             print(json.dumps({"ok": False, "error": str(exc), "schedules": []}, ensure_ascii=True))
+        else:
+            print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_routine(args, runner=None) -> int:
+    from . import routines as rt
+
+    cfg = _config_from_args(args)
+    store = rt.RoutineStore.in_data_dir(cfg.data_dir)
+    config = str(Path(args.config).expanduser().resolve()) if getattr(args, "config", None) else None
+    try:
+        match args.routine_cmd or "list":
+            case "add":
+                defaults = rt.parse_assignments(args.default)
+                r = store.add(args.name, args.steps, args.description, defaults, replace=args.replace)
+                print(f"saved routine {r.name}: {len(r.steps)} step{'s' if len(r.steps) != 1 else ''}")
+                if r.variables:
+                    print(f"placeholders: {', '.join(r.variables)} (fill them with --set name=value)")
+                print(f'run it: waji routine run {r.name}   or say "run routine {r.name}"')
+            case "show" | "remove":
+                r = store.get(args.name) if args.routine_cmd == "show" else store.remove(args.name)
+                if r is None:
+                    print(f"no routine named {args.name.strip()}", file=sys.stderr)
+                    return 1
+                if args.routine_cmd == "remove":
+                    print(f"removed routine {r.name}")
+                    return 0
+                print(f"{r.name}" + (f": {r.description}" if r.description else ""))
+                for i, step in enumerate(r.steps, 1):
+                    print(f"  {i}. {step}")
+                for v in r.variables:
+                    print(f"  {{{v}}}" + (f" (default: {r.defaults[v]})" if v in r.defaults else " (needs --set)"))
+            case "run":
+                r = store.get(args.name)
+                if r is None:
+                    names = ", ".join(x.name for x in store.all()) or "none yet"
+                    print(f"error: no routine named {args.name.strip()} (routines: {names})", file=sys.stderr)
+                    return 1
+                values = rt.parse_assignments(args.set)
+                r.fill(values)  # refuse a missing placeholder before the live prompt
+                if args.live and not args.yes_live:
+                    from .safety.terminal import ask_line
+
+                    print(
+                        f"LIVE mode: each of the {len(r.steps)} steps moves your mouse and types. Esc twice stops one."
+                    )
+                    try:
+                        if ask_line("Type 'live' to continue: ").strip() != "live":
+                            print("aborted")
+                            return 2
+                    except Exception:
+                        print("aborted: no terminal to confirm in; use --yes-live to skip it")
+                        return 2
+                try:
+                    return rt.run_routine(
+                        r, values, live=args.live, keep_going=args.keep_going, config=config, runner=runner
+                    )
+                except KeyboardInterrupt:
+                    print("\nstopped (Ctrl+C)")
+                    return 130
+            case _:
+                items = store.all()
+                if getattr(args, "json", False):
+                    print(json.dumps({"ok": True, "routines": [r.payload() for r in items]}, ensure_ascii=True))
+                    return 0
+                if not items:
+                    print('no routines yet: waji routine add <name> "<step 1>" "<step 2>"')
+                for r in items:
+                    print(
+                        f"{r.name}  ({len(r.steps)} step{'s' if len(r.steps) != 1 else ''})"
+                        + (f"  {r.description}" if r.description else "")
+                    )
+                print(f"(up to {rt.MAX_ROUTINES} routines, {rt.MAX_STEPS} steps each; stored in {store.path})")
+    except rt.RoutineError as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"ok": False, "error": str(exc), "routines": []}, ensure_ascii=True))
         else:
             print(f"error: {exc}", file=sys.stderr)
         return 2
