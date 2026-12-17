@@ -72,13 +72,26 @@ struct OverlayRootView: View {
                 .allowsHitTesting(false)
             }
             if let r = model.ripple {
-                let k = max(0, (pose.time - r.time) / 0.6)
-                Circle().stroke(Theme.Palette.canopy, lineWidth: 2)
-                    .frame(width: 26, height: 26)
-                    .scaleEffect(0.4 + 1.2 * k)
-                    .opacity(max(0, 0.7 * (1 - k)))
-                    .position(local(r.point))
-                    .allowsHitTesting(false)
+                // A water splash: a soft glow and three rings, each a little later.
+                let k = max(0, (pose.time - r.time) / 0.9)
+                ZStack {
+                    Circle().fill(RadialGradient(colors: [Theme.Palette.sky.opacity(0.55), .clear],
+                                                 center: .center, startRadius: 0, endRadius: 30))
+                        .frame(width: 60, height: 60)
+                        .scaleEffect(0.5 + 0.8 * k)
+                        .opacity(max(0, 1 - 1.6 * k))
+                    ForEach(0..<3, id: \.self) { i in
+                        let ki = min(1, max(0, (k - Double(i) * 0.16) / 0.84))
+                        Circle().stroke(i == 0 ? Theme.Palette.sky : Theme.Palette.canopy,
+                                        lineWidth: 2.4 - 0.6 * CGFloat(i))
+                            .frame(width: 30, height: 30)
+                            .scaleEffect(0.3 + (1.4 + 0.5 * Double(i)) * ki)
+                            .opacity(ki > 0 ? max(0, 0.85 * (1 - ki)) : 0)
+                            .shadow(color: Theme.Palette.sky.opacity(0.7), radius: 4)
+                    }
+                }
+                .position(local(r.point))
+                .allowsHitTesting(false)
             }
             if model.visible && onThisScreen {
                 BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,

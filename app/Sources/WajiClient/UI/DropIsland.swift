@@ -59,7 +59,7 @@ struct DropIsland: View {
 
     var pillWidth: CGFloat {
         let chars = CGFloat(min(text.count, 46))
-        return min(Self.canvasSize.width - 40, max(150, 64 + chars * 7.1))
+        return min(Self.canvasSize.width - 40, max(150, 80 + chars * 7.1))
     }
 
     var body: some View {
@@ -211,9 +211,7 @@ struct DropIsland: View {
                                    width: pillWidth, height: Self.pillHeight)
         let shown = active ? text : lastText
         HStack(spacing: 7) {
-            Circle().fill(.white)
-                .frame(width: 7, height: 7)
-                .opacity(lastState == .listening ? 0.55 + 0.45 * cos(2 * .pi * time / 1.2) : 1)
+            indicator(time: time)
             Text(shown).font(Theme.Typography.label).foregroundStyle(.white).lineLimit(1)
                 .contentTransition(.interpolate)
         }
@@ -224,6 +222,37 @@ struct DropIsland: View {
         .position(x: p.midX, y: p.midY)
         .opacity(geo.settle)
         .scaleEffect(0.92 + 0.08 * geo.settle)
+    }
+
+    /// Left of the text: live voice bars while listening, a glowing ring that
+    /// turns while thinking or working, a plain dot otherwise.
+    @ViewBuilder func indicator(time t: Double) -> some View {
+        switch lastState {
+        case .listening:
+            let level = min(1, max(0, model.micLevel) * 1.8)
+            HStack(spacing: 2) {
+                ForEach(0..<5, id: \.self) { i in
+                    let wobble = 0.5 + 0.5 * sin(t * (7 + Double(i) * 1.7) + Double(i) * 1.3)
+                    let k = Theme.Motion.reduce ? 0.5 : 0.18 + 0.82 * (0.35 * wobble + 0.65 * level * (0.6 + 0.4 * wobble))
+                    Capsule().fill(.white)
+                        .frame(width: 2.6, height: 4 + 12 * k)
+                }
+            }
+            .frame(width: 22, height: 16)
+        case .thinking, .working:
+            ZStack {
+                Circle().stroke(.white.opacity(0.28), lineWidth: 2)
+                Circle().trim(from: 0, to: 0.32)
+                    .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(Theme.Motion.reduce ? 0 : t * (lastState == .thinking ? 260 : 420)))
+                    .shadow(color: .white.opacity(0.9), radius: 3)
+                Circle().fill(.white).frame(width: 3.5, height: 3.5)
+                    .opacity(0.6 + 0.4 * sin(t * 4))
+            }
+            .frame(width: 14, height: 14)
+        default:
+            Circle().fill(.white).frame(width: 7, height: 7)
+        }
     }
 
     // MARK: - Easing

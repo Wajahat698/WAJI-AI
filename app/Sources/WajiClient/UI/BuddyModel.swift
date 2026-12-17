@@ -351,7 +351,7 @@ public final class BuddyModel: ObservableObject {
         if let c = confirm, c.remaining(at: t) <= 0 { answerConfirm(false) }  // time-out means no
         if ink.contains(where: { $0.until < t }) { ink.removeAll { $0.until < t } }
         if let h = holdUntil, t >= h { holdUntil = nil; velocity = .zero }
-        if let r = ripple, t - r.time > 0.6 { ripple = nil }
+        if let r = ripple, t - r.time > 0.95 { ripple = nil }
         if let b = burstStart, t - b > 0.7 { burstStart = nil }
         pose = p
     }
